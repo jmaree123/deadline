@@ -1,0 +1,665 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#0A0A0A">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Deadline</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+
+:root{
+  --bg:#0A0A0A;
+  --text:#F0F0F0;
+  --label:#666;
+  --panel:#111;
+  --input-bg:#1A1A1A;
+  --input-border:#333;
+  --accent:#D4A03C;
+  --accent-dim:#2A2A2A;
+  --reflect-text:#FFF8F0;
+  --danger:#C0392B;
+  --font-num:'SF Mono','Fira Mono','Roboto Mono',ui-monospace,monospace;
+  --font-body:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;
+}
+.light{
+  --bg:#F5F5F0;
+  --text:#111;
+  --label:#888;
+  --panel:#E8E8E3;
+  --input-bg:#FFF;
+  --input-border:#CCC;
+  --accent:#B8860B;
+  --accent-dim:#E0D8C8;
+  --reflect-text:#333;
+}
+
+html,body{
+  height:100%;
+  font-family:var(--font-body);
+  background:var(--bg);
+  color:var(--text);
+  -webkit-font-smoothing:antialiased;
+  overflow:hidden;
+}
+
+/* Screens */
+.screen{display:none;flex-direction:column;height:100%;position:absolute;inset:0;background:var(--bg)}
+.screen.active{display:flex}
+
+/* Onboarding */
+.onboard{justify-content:center;align-items:center;padding:2rem;text-align:center}
+.onboard h1{font-size:1.6rem;font-weight:300;letter-spacing:-0.02em;margin-bottom:0.5rem;line-height:1.3}
+.onboard p{color:var(--label);font-size:0.85rem;line-height:1.5;max-width:320px;margin:0 auto}
+.onboard .step{display:none;flex-direction:column;align-items:center;gap:1.2rem;width:100%;max-width:340px}
+.onboard .step.active{display:flex}
+
+.ob-input{
+  font-size:1.1rem;padding:0.8rem 1rem;border-radius:10px;border:1px solid var(--input-border);
+  background:var(--input-bg);color:var(--text);text-align:center;width:100%;font-family:var(--font-body);
+  -webkit-appearance:none;appearance:none;
+}
+.ob-input:focus{outline:none;border-color:var(--accent)}
+
+.stepper{display:flex;align-items:center;gap:1rem}
+.stepper button{
+  width:44px;height:44px;border-radius:50%;border:1px solid var(--input-border);
+  background:var(--input-bg);color:var(--text);font-size:1.4rem;cursor:pointer;
+  display:flex;align-items:center;justify-content:center;
+  -webkit-tap-highlight-color:transparent;
+}
+.stepper button:active{background:var(--accent-dim)}
+.stepper .val{font-family:var(--font-num);font-size:2rem;min-width:60px;text-align:center}
+
+.btn{
+  padding:0.8rem 2rem;border-radius:10px;border:none;
+  background:var(--accent);color:#000;font-size:0.95rem;font-weight:600;
+  cursor:pointer;width:100%;max-width:280px;
+  -webkit-tap-highlight-color:transparent;
+}
+.btn:active{opacity:0.85}
+.btn-ghost{background:transparent;color:var(--label);font-weight:400;border:1px solid var(--input-border)}
+
+.disclaimer{
+  font-size:0.72rem;color:var(--label);line-height:1.5;max-width:300px;
+  margin-top:0.5rem;padding:0.8rem;border-radius:8px;background:var(--panel);
+}
+
+/* Dashboard */
+.dash{padding:0;overflow-y:auto;-webkit-overflow-scrolling:touch}
+.dash-scroll{
+  flex:1;overflow-y:auto;padding:2.5rem 1.5rem 6rem;
+  display:flex;flex-direction:column;align-items:center;gap:1rem;
+}
+
+.hero-num{font-family:var(--font-num);font-size:4rem;font-weight:200;letter-spacing:-0.04em;line-height:1}
+.hero-label{color:var(--label);font-size:0.8rem;text-transform:uppercase;letter-spacing:0.1em;margin-top:0.25rem}
+
+.progress-wrap{width:100%;max-width:320px;margin:1.2rem 0}
+.progress-track{height:4px;background:var(--accent-dim);border-radius:2px;overflow:hidden}
+.progress-fill{height:100%;background:var(--accent);border-radius:2px;transition:width 0.6s ease}
+.progress-label{color:var(--label);font-size:0.7rem;text-align:center;margin-top:0.4rem}
+
+.units-grid{
+  display:grid;grid-template-columns:1fr 1fr;gap:1.5rem 2rem;
+  width:100%;max-width:340px;margin-top:1rem;
+}
+.unit{text-align:center}
+.unit-num{font-family:var(--font-num);font-size:1.8rem;font-weight:300;letter-spacing:-0.02em}
+.unit-label{color:var(--label);font-size:0.65rem;text-transform:uppercase;letter-spacing:0.08em;margin-top:0.15rem}
+
+.bonus-msg{
+  text-align:center;color:var(--accent);font-size:1rem;font-weight:300;
+  padding:2rem;line-height:1.6;
+}
+
+/* Reflect */
+.reflect{padding:0}
+.reflect-scroll{flex:1;overflow-y:auto;padding:2.5rem 1.5rem 6rem;display:flex;flex-direction:column;align-items:center}
+.reflect-header{text-align:center;margin-bottom:1.5rem}
+.reflect-header h2{font-family:var(--font-num);font-size:1rem;font-weight:400;color:var(--label);letter-spacing:0.05em}
+.reflect-header p{color:var(--label);font-size:0.8rem;margin-top:0.3rem}
+.reflect-prompt{font-size:1.1rem;font-weight:300;margin-bottom:1.2rem;text-align:center}
+
+.reflect-textarea{
+  width:100%;max-width:340px;min-height:120px;resize:vertical;
+  font-family:var(--font-body);font-size:0.95rem;line-height:1.6;
+  padding:1rem;border-radius:10px;border:1px solid var(--input-border);
+  background:var(--input-bg);color:var(--reflect-text);
+}
+.reflect-textarea:focus{outline:none;border-color:var(--accent)}
+.reflect-textarea::placeholder{color:var(--label)}
+
+.reflect-save{margin-top:1rem;max-width:340px;width:100%}
+
+.history-title{
+  font-size:0.75rem;color:var(--label);text-transform:uppercase;letter-spacing:0.1em;
+  margin-top:2.5rem;margin-bottom:1rem;width:100%;max-width:340px;
+}
+.history-empty{color:var(--label);font-size:0.85rem;font-style:italic;text-align:center;margin-top:1rem}
+
+.history-entry{
+  width:100%;max-width:340px;padding:1rem;border-radius:10px;
+  background:var(--panel);margin-bottom:0.75rem;position:relative;
+}
+.history-meta{font-size:0.7rem;color:var(--label);margin-bottom:0.5rem;display:flex;justify-content:space-between;align-items:center}
+.history-text{font-size:0.9rem;color:var(--reflect-text);line-height:1.5}
+.history-delete{
+  background:none;border:none;color:var(--label);font-size:0.7rem;cursor:pointer;
+  padding:0.2rem 0.4rem;border-radius:4px;
+}
+.history-delete:hover{color:var(--danger)}
+
+/* Settings */
+.settings{padding:0}
+.settings-scroll{flex:1;overflow-y:auto;padding:2.5rem 1.5rem 6rem}
+.settings-scroll h2{font-size:1rem;font-weight:600;margin-bottom:1.5rem;text-align:center}
+
+.setting-group{margin-bottom:2rem}
+.setting-group-title{font-size:0.7rem;color:var(--label);text-transform:uppercase;letter-spacing:0.1em;margin-bottom:0.75rem}
+.setting-row{
+  display:flex;justify-content:space-between;align-items:center;
+  padding:0.75rem 0;border-bottom:1px solid var(--input-border);
+}
+.setting-row:last-child{border-bottom:none}
+.setting-label{font-size:0.9rem}
+.setting-value{font-size:0.85rem;color:var(--label);font-family:var(--font-num)}
+
+/* Toggle switch */
+.toggle{
+  width:44px;height:26px;border-radius:13px;background:var(--input-border);
+  position:relative;cursor:pointer;transition:background 0.2s;
+  -webkit-tap-highlight-color:transparent;flex-shrink:0;
+}
+.toggle.on{background:var(--accent)}
+.toggle::after{
+  content:'';position:absolute;width:22px;height:22px;border-radius:50%;
+  background:#FFF;top:2px;left:2px;transition:transform 0.2s;
+}
+.toggle.on::after{transform:translateX(18px)}
+
+.setting-input{
+  font-size:0.9rem;padding:0.4rem 0.6rem;border-radius:6px;border:1px solid var(--input-border);
+  background:var(--input-bg);color:var(--text);text-align:center;width:100px;font-family:var(--font-body);
+}
+.setting-input:focus{outline:none;border-color:var(--accent)}
+
+.settings-stepper{display:flex;align-items:center;gap:0.5rem}
+.settings-stepper button{
+  width:32px;height:32px;border-radius:50%;border:1px solid var(--input-border);
+  background:var(--input-bg);color:var(--text);font-size:1.1rem;cursor:pointer;
+  display:flex;align-items:center;justify-content:center;
+}
+.settings-stepper button:active{background:var(--accent-dim)}
+.settings-stepper .val{font-family:var(--font-num);font-size:1rem;min-width:36px;text-align:center}
+
+/* Bottom nav */
+.nav{
+  position:fixed;bottom:0;left:0;right:0;
+  display:flex;background:var(--panel);border-top:1px solid var(--input-border);
+  z-index:100;padding-bottom:env(safe-area-inset-bottom);
+}
+.nav button{
+  flex:1;padding:0.7rem 0;background:none;border:none;color:var(--label);
+  font-size:0.65rem;text-transform:uppercase;letter-spacing:0.08em;cursor:pointer;
+  display:flex;flex-direction:column;align-items:center;gap:0.25rem;
+  -webkit-tap-highlight-color:transparent;
+}
+.nav button.active{color:var(--accent)}
+.nav-icon{font-size:1.1rem}
+
+/* Animations */
+@keyframes fadeIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+.fade-in{animation:fadeIn 0.4s ease both}
+</style>
+</head>
+<body>
+
+<!-- Onboarding -->
+<div id="screen-onboard" class="screen onboard active">
+  <!-- Step 1: Welcome -->
+  <div class="step active" id="ob-step-1">
+    <h1>How will you spend the time you have left?</h1>
+    <p style="margin-bottom:1.5rem">Deadline shows your estimated remaining lifespan in brutally specific units.</p>
+    <button class="btn" onclick="obNext(2)">Get Started</button>
+  </div>
+
+  <!-- Step 2: Birthdate -->
+  <div class="step" id="ob-step-2">
+    <h1>When were you born?</h1>
+    <input type="date" id="ob-birthdate" class="ob-input" max="">
+    <button class="btn" onclick="obSubmitBirth()">Continue</button>
+  </div>
+
+  <!-- Step 3: Life expectancy -->
+  <div class="step" id="ob-step-3">
+    <h1>Your estimated lifespan</h1>
+    <p>We'll use <strong id="ob-le-display">85</strong> years as a rough estimate. Adjust to whatever feels right for you.</p>
+    <div class="stepper">
+      <button onclick="obAdjustLE(-1)" aria-label="Decrease">−</button>
+      <span class="val" id="ob-le-val">85</span>
+      <button onclick="obAdjustLE(1)" aria-label="Increase">+</button>
+    </div>
+    <p style="font-size:0.75rem;color:var(--label)">years</p>
+    <button class="btn" onclick="obSubmitLE()">Continue</button>
+  </div>
+
+  <!-- Step 4: Disclaimer + go -->
+  <div class="step" id="ob-step-4">
+    <h1>One more thing</h1>
+    <div class="disclaimer">
+      This app shows estimated time remaining based on averages. It's not a medical prediction. It's a tool for perspective and intentional living. If thoughts about mortality cause you distress, this app may not be right for you.
+    </div>
+    <button class="btn" onclick="obFinish()" style="margin-top:0.5rem">Show Me My Time</button>
+  </div>
+</div>
+
+<!-- Dashboard -->
+<div id="screen-dash" class="screen dash">
+  <div class="dash-scroll" id="dash-content"></div>
+</div>
+
+<!-- Reflect -->
+<div id="screen-reflect" class="screen reflect">
+  <div class="reflect-scroll" id="reflect-content"></div>
+</div>
+
+<!-- Settings -->
+<div id="screen-settings" class="screen settings">
+  <div class="settings-scroll" id="settings-content"></div>
+</div>
+
+<!-- Bottom Nav -->
+<div class="nav" id="main-nav" style="display:none">
+  <button onclick="showScreen('dash')" id="nav-dash"><span class="nav-icon">◉</span>Dashboard</button>
+  <button onclick="showScreen('reflect')" id="nav-reflect"><span class="nav-icon">✎</span>Reflect</button>
+  <button onclick="showScreen('settings')" id="nav-settings"><span class="nav-icon">⚙</span>Settings</button>
+</div>
+
+<script>
+// ── State ──
+const LS_KEY = 'deadline-profile';
+const LS_REFLECTIONS = 'deadline-reflections';
+let profile = null;
+let reflections = [];
+
+function loadProfile() {
+  try { profile = JSON.parse(localStorage.getItem(LS_KEY)); } catch(e) { profile = null; }
+}
+function saveProfile() {
+  localStorage.setItem(LS_KEY, JSON.stringify(profile));
+}
+function loadReflections() {
+  try { reflections = JSON.parse(localStorage.getItem(LS_REFLECTIONS)) || []; } catch(e) { reflections = []; }
+}
+function saveReflections() {
+  localStorage.setItem(LS_REFLECTIONS, JSON.stringify(reflections));
+}
+
+// ── Calculations ──
+function calc() {
+  if (!profile) return null;
+  const birth = new Date(profile.birthDate + 'T00:00:00');
+  const now = new Date();
+  const leYears = profile.lifeExpectancy;
+  const deathMs = birth.getTime() + leYears * 365.25 * 24 * 60 * 60 * 1000;
+  const death = new Date(deathMs);
+  const elapsedDays = (now - birth) / (1000 * 60 * 60 * 24);
+  const totalDays = leYears * 365.25;
+  const remainDays = Math.max(0, (deathMs - now.getTime()) / (1000 * 60 * 60 * 24));
+  const pct = Math.min(100, (elapsedDays / totalDays) * 100);
+  const exceeded = remainDays <= 0;
+
+  // Week of life
+  const weekOfLife = Math.floor(elapsedDays / 7);
+
+  return {
+    exceeded,
+    pct: pct.toFixed(1),
+    years: (remainDays / 365.25).toFixed(1),
+    months: Math.round(remainDays / 30.44),
+    weeks: Math.round(remainDays / 7),
+    saturdays: Math.round(remainDays / 7),
+    days: Math.round(remainDays),
+    sleeps: Math.round(remainDays),
+    sunrises: Math.round(remainDays),
+    meals: Math.round(remainDays * 3),
+    books: Math.round((remainDays / 365.25) * 12),
+    summers: Math.round(remainDays / 365.25),
+    weekOfLife,
+    weeksRemaining: Math.round(remainDays / 7),
+  };
+}
+
+function fmt(n) {
+  return Number(n).toLocaleString();
+}
+
+// ── Onboarding ──
+let obLE = 85;
+
+function obNext(step) {
+  document.querySelectorAll('.onboard .step').forEach(s => s.classList.remove('active'));
+  const el = document.getElementById('ob-step-' + step);
+  el.classList.add('active');
+  el.classList.add('fade-in');
+}
+
+function obSubmitBirth() {
+  const val = document.getElementById('ob-birthdate').value;
+  if (!val) return;
+  profile = { birthDate: val, lifeExpectancy: obLE, theme: 'dark', units: defaultUnits() };
+  obNext(3);
+}
+
+function obAdjustLE(d) {
+  obLE = Math.max(1, Math.min(150, obLE + d));
+  document.getElementById('ob-le-val').textContent = obLE;
+  document.getElementById('ob-le-display').textContent = obLE;
+}
+
+function obSubmitLE() {
+  profile.lifeExpectancy = obLE;
+  obNext(4);
+}
+
+function obFinish() {
+  saveProfile();
+  document.getElementById('screen-onboard').classList.remove('active');
+  document.getElementById('main-nav').style.display = 'flex';
+  showScreen('dash');
+}
+
+function defaultUnits() {
+  return {
+    years: true, months: true, weeks: true, saturdays: true,
+    days: true, sleeps: true, sunrises: false, meals: true,
+    books: false, summers: false
+  };
+}
+
+// ── Dashboard ──
+function renderDash() {
+  const c = calc();
+  const el = document.getElementById('dash-content');
+  if (!c) { el.innerHTML = ''; return; }
+
+  if (c.exceeded) {
+    el.innerHTML = `
+      <div class="bonus-msg fade-in" style="margin-top:4rem">
+        <div style="font-size:2.5rem;margin-bottom:1rem">✦</div>
+        You've exceeded your estimate.<br>
+        Every day is a bonus.<br><br>
+        <span style="font-size:0.85rem;color:var(--label)">Consider updating your life expectancy in Settings.</span>
+      </div>`;
+    return;
+  }
+
+  const units = profile.units || defaultUnits();
+  const unitDefs = [
+    { key: 'saturdays', val: c.saturdays, label: 'Saturdays remaining' },
+    { key: 'days', val: c.days, label: 'days remaining' },
+    { key: 'months', val: c.months, label: 'months remaining' },
+    { key: 'weeks', val: c.weeks, label: 'weeks remaining' },
+    { key: 'sleeps', val: c.sleeps, label: 'sleeps remaining' },
+    { key: 'meals', val: c.meals, label: 'meals remaining' },
+    { key: 'sunrises', val: c.sunrises, label: 'sunrises remaining' },
+    { key: 'books', val: c.books, label: 'books you could read' },
+    { key: 'summers', val: c.summers, label: 'summers remaining' },
+  ];
+
+  const visibleUnits = unitDefs.filter(u => units[u.key]);
+
+  let gridHTML = visibleUnits.map(u =>
+    `<div class="unit"><div class="unit-num">${fmt(u.val)}</div><div class="unit-label">${u.label}</div></div>`
+  ).join('');
+
+  el.innerHTML = `
+    <div class="fade-in" style="text-align:center">
+      <div class="hero-num">${c.years}</div>
+      <div class="hero-label">years remaining</div>
+    </div>
+    <div class="progress-wrap fade-in">
+      <div class="progress-track"><div class="progress-fill" style="width:${c.pct}%"></div></div>
+      <div class="progress-label">${c.pct}% of estimated life elapsed</div>
+    </div>
+    <div class="units-grid fade-in">${gridHTML}</div>`;
+}
+
+// ── Reflect ──
+function renderReflect() {
+  const c = calc();
+  const el = document.getElementById('reflect-content');
+  if (!c) return;
+
+  const weekLabel = c.exceeded
+    ? `Week ${fmt(c.weekOfLife)} of your life`
+    : `Week ${fmt(c.weekOfLife)} of your life`;
+  const remainLabel = c.exceeded
+    ? 'Every day is a bonus'
+    : `~${fmt(c.weeksRemaining)} weeks remaining`;
+
+  let historyHTML = '';
+  if (reflections.length === 0) {
+    historyHTML = '<div class="history-empty">Your first weekly reflection will appear here.</div>';
+  } else {
+    historyHTML = reflections.map((r, i) => `
+      <div class="history-entry">
+        <div class="history-meta">
+          <span>Week ${fmt(r.weekOfLife)} — ${formatDate(r.date)}</span>
+          <button class="history-delete" onclick="deleteReflection(${i})" title="Delete">✕</button>
+        </div>
+        <div style="font-size:0.65rem;color:var(--label);margin-bottom:0.4rem">${fmt(r.weeksRemaining)} weeks remaining</div>
+        <div class="history-text">${escapeHTML(r.text)}</div>
+      </div>
+    `).join('');
+  }
+
+  el.innerHTML = `
+    <div class="reflect-header fade-in">
+      <h2>${weekLabel}</h2>
+      <p>${remainLabel}</p>
+    </div>
+    <div class="reflect-prompt fade-in">How was this week?</div>
+    <textarea class="reflect-textarea" id="reflect-input" placeholder="Write your reflection..."></textarea>
+    <button class="btn reflect-save" onclick="saveReflection()">Save Reflection</button>
+    <div class="history-title">Past Reflections</div>
+    ${historyHTML}`;
+}
+
+function saveReflection() {
+  const text = document.getElementById('reflect-input').value.trim();
+  if (!text) return;
+  const c = calc();
+  reflections.unshift({
+    date: new Date().toISOString().slice(0, 10),
+    text,
+    weekOfLife: c.weekOfLife,
+    weeksRemaining: c.weeksRemaining,
+    timestamp: new Date().toISOString()
+  });
+  saveReflections();
+  renderReflect();
+}
+
+function deleteReflection(i) {
+  reflections.splice(i, 1);
+  saveReflections();
+  renderReflect();
+}
+
+function formatDate(iso) {
+  const d = new Date(iso + 'T00:00:00');
+  return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+}
+
+function escapeHTML(s) {
+  const d = document.createElement('div');
+  d.textContent = s;
+  return d.innerHTML;
+}
+
+// ── Settings ──
+function renderSettings() {
+  const el = document.getElementById('settings-content');
+  const units = profile.units || defaultUnits();
+  const isDark = profile.theme !== 'light';
+
+  const unitToggles = [
+    { key: 'years', label: 'Years remaining', locked: true },
+    { key: 'months', label: 'Months' },
+    { key: 'weeks', label: 'Weeks' },
+    { key: 'saturdays', label: 'Saturdays' },
+    { key: 'days', label: 'Days' },
+    { key: 'sleeps', label: 'Sleeps' },
+    { key: 'sunrises', label: 'Sunrises' },
+    { key: 'meals', label: 'Meals' },
+    { key: 'books', label: 'Books you could read' },
+    { key: 'summers', label: 'Summers' },
+  ];
+
+  const unitRows = unitToggles.map(u => {
+    if (u.locked) return `
+      <div class="setting-row">
+        <span class="setting-label">${u.label}</span>
+        <span style="font-size:0.7rem;color:var(--label)">Always shown</span>
+      </div>`;
+    const on = units[u.key] ? 'on' : '';
+    return `
+      <div class="setting-row">
+        <span class="setting-label">${u.label}</span>
+        <div class="toggle ${on}" onclick="toggleUnit('${u.key}', this)"></div>
+      </div>`;
+  }).join('');
+
+  el.innerHTML = `
+    <h2>Settings</h2>
+    <div class="setting-group">
+      <div class="setting-group-title">Profile</div>
+      <div class="setting-row">
+        <span class="setting-label">Birthdate</span>
+        <input type="date" class="setting-input" value="${profile.birthDate}" onchange="updateBirthdate(this.value)" style="width:140px">
+      </div>
+      <div class="setting-row">
+        <span class="setting-label">Life expectancy</span>
+        <div class="settings-stepper">
+          <button onclick="adjustSettingsLE(-1)">−</button>
+          <span class="val" id="settings-le-val">${profile.lifeExpectancy}</span>
+          <button onclick="adjustSettingsLE(1)">+</button>
+        </div>
+      </div>
+    </div>
+    <div class="setting-group">
+      <div class="setting-group-title">Display Units</div>
+      ${unitRows}
+    </div>
+    <div class="setting-group">
+      <div class="setting-group-title">Appearance</div>
+      <div class="setting-row">
+        <span class="setting-label">Use system theme</span>
+        <div class="toggle ${profile.theme === 'system' ? 'on' : ''}" onclick="toggleSystemTheme(this)"></div>
+      </div>
+      ${profile.theme !== 'system' ? `<div class="setting-row">
+        <span class="setting-label">Dark mode</span>
+        <div class="toggle ${profile.theme !== 'light' ? 'on' : ''}" onclick="toggleTheme(this)"></div>
+      </div>` : ''}
+    </div>`;
+}
+
+function updateBirthdate(val) {
+  if (!val) return;
+  profile.birthDate = val;
+  saveProfile();
+  renderDash();
+}
+
+function adjustSettingsLE(d) {
+  profile.lifeExpectancy = Math.max(1, Math.min(150, profile.lifeExpectancy + d));
+  document.getElementById('settings-le-val').textContent = profile.lifeExpectancy;
+  saveProfile();
+  renderDash();
+}
+
+function toggleUnit(key, el) {
+  if (!profile.units) profile.units = defaultUnits();
+  profile.units[key] = !profile.units[key];
+  el.classList.toggle('on');
+  saveProfile();
+  renderDash();
+}
+
+function toggleSystemTheme(el) {
+  if (profile.theme === 'system') {
+    profile.theme = 'dark';
+  } else {
+    profile.theme = 'system';
+  }
+  saveProfile();
+  applyTheme();
+  renderSettings();
+}
+
+function toggleTheme(el) {
+  profile.theme = profile.theme === 'light' ? 'dark' : 'light';
+  saveProfile();
+  applyTheme();
+  el.classList.toggle('on');
+}
+
+function applyTheme() {
+  let useDark;
+  if (profile.theme === 'system') {
+    useDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+  } else {
+    useDark = profile.theme !== 'light';
+  }
+  document.documentElement.classList.toggle('light', !useDark);
+}
+
+// ── Navigation ──
+let currentScreen = 'dash';
+
+function showScreen(name) {
+  currentScreen = name;
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById('screen-' + name).classList.add('active');
+  document.querySelectorAll('.nav button').forEach(b => b.classList.remove('active'));
+  document.getElementById('nav-' + name).classList.add('active');
+
+  if (name === 'dash') renderDash();
+  if (name === 'reflect') renderReflect();
+  if (name === 'settings') renderSettings();
+}
+
+// ── Init ──
+(function init() {
+  // Set max date for birthdate input
+  document.getElementById('ob-birthdate').max = new Date().toISOString().slice(0, 10);
+
+  loadProfile();
+  loadReflections();
+
+  if (profile && profile.birthDate) {
+    applyTheme();
+    // Listen for system theme changes
+    window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
+      if (profile.theme === 'system') applyTheme();
+    });
+    document.getElementById('screen-onboard').classList.remove('active');
+    document.getElementById('main-nav').style.display = 'flex';
+    showScreen('dash');
+  }
+
+  // Register service worker
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('sw.js').catch(() => {});
+  }
+})();
+</script>
+</body>
+</html>
